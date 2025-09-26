@@ -23,7 +23,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
@@ -33,11 +36,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entry
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.ui.SceneStrategy
 import com.example.nav3recipes.content.ContentBase
 import com.example.nav3recipes.ui.setEdgeToEdgeConfig
 import com.example.nav3recipes.ui.theme.Grey90
@@ -57,6 +63,11 @@ data class ConversationDetail(val id: Int) : NavKey {
         get() = colors[id % colors.size]
 }
 
+@Serializable
+data object SomeDialog : NavKey
+
+private operator fun <T: Any> SceneStrategy<T>.plus(other: SceneStrategy<T>) = this.then(other)
+
 class Exercise1Activity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,12 +86,14 @@ class Exercise1Activity : ComponentActivity() {
                 VerticalListDetailSceneStrategy<Any>()
             }
 
+            val dialogStrategy = remember { DialogSceneStrategy<Any>() }
+
             Scaffold { paddingValues ->
                 NavDisplay(
                     backStack = backStack,
                     onBack = { backStack.removeLastOrNull() },
                     modifier = Modifier.padding(paddingValues),
-                    sceneStrategy = verticalListDetailSceneStrategy.then(listDetailStrategy),
+                    sceneStrategy = dialogStrategy + verticalListDetailSceneStrategy + listDetailStrategy,
                     entryProvider = entryProvider {
                         entry<ConversationList>(
                             metadata = ListDetailSceneStrategy.listPane {
@@ -102,7 +115,38 @@ class Exercise1Activity : ComponentActivity() {
                             metadata = ListDetailSceneStrategy.detailPane()
                                     + VerticalListDetailScene.detail()
                         ) { key ->
-                            ConversationDetailScreen(key)
+                            ConversationDetailScreen(
+                                conversationDetail = key,
+                                onButtonClick = {
+                                    backStack.add(SomeDialog)
+                                }
+                            )
+                        }
+                        entry<SomeDialog>(
+                            metadata = DialogSceneStrategy.dialog(
+                                dialogProperties = DialogProperties(
+                                    windowTitle = "Dialog title"
+                                )
+                            )
+                        ) {
+                            AlertDialog(
+                                onDismissRequest = {
+                                    backStack.removeIf { it is SomeDialog }
+                                },
+                                confirmButton = {
+                                    Button(onClick = {
+                                        backStack.removeIf { it is SomeDialog }
+                                    }) {
+                                        Text("Close")
+                                    }
+                                },
+                                title = {
+                                    Text("Some title")
+                                },
+                                text = {
+                                    Text("This is a dialog")
+                                }
+                            )
                         }
                     }
                 )

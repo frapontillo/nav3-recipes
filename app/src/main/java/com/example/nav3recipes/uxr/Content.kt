@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,7 @@ fun ConversationListScreen(
 @Composable
 fun ConversationDetailScreen(
     conversationDetail: ConversationDetail,
+    onButtonClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -66,5 +68,9 @@ fun ConversationDetailScreen(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface
         )
+
+        Button(onClick = onButtonClick) {
+            Text("Open dialog")
+        }
     }
 }
