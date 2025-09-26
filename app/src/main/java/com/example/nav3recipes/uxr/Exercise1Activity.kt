@@ -71,8 +71,8 @@ class Exercise1Activity : ComponentActivity() {
             }
 
             val listDetailStrategy = rememberListDetailSceneStrategy<Any>(directive = directive)
-            val titledSinglePaneSceneStrategy = remember {
-                TitledSinglePaneSceneStrategy<Any>()
+            val verticalListDetailSceneStrategy = remember {
+                VerticalListDetailSceneStrategy<Any>()
             }
 
             Scaffold { paddingValues ->
@@ -80,7 +80,7 @@ class Exercise1Activity : ComponentActivity() {
                     backStack = backStack,
                     onBack = { backStack.removeLastOrNull() },
                     modifier = Modifier.padding(paddingValues),
-                    sceneStrategy = titledSinglePaneSceneStrategy.then(listDetailStrategy),
+                    sceneStrategy = verticalListDetailSceneStrategy.then(listDetailStrategy),
                     entryProvider = entryProvider {
                         entry<ConversationList>(
                             metadata = ListDetailSceneStrategy.listPane {
@@ -88,7 +88,7 @@ class Exercise1Activity : ComponentActivity() {
                                     title = "Choose a conversation from the list",
                                     modifier = Modifier.background(Grey90)
                                 )
-                            } + TitledSinglePaneScene.titledSinglePane("Conversation list")
+                            } + VerticalListDetailScene.list()
                         ) {
                             ConversationListScreen(
                                 onConversationClicked = { conversationDetail ->
@@ -100,7 +100,7 @@ class Exercise1Activity : ComponentActivity() {
                         }
                         entry<ConversationDetail>(
                             metadata = ListDetailSceneStrategy.detailPane()
-                                    + TitledSinglePaneScene.titledSinglePane("Conversation detail")
+                                    + VerticalListDetailScene.detail()
                         ) { key ->
                             ConversationDetailScreen(key)
                         }
