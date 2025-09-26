@@ -18,9 +18,13 @@
 
 package com.example.nav3recipes.uxr
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -32,9 +36,11 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation3.runtime.NavKey
@@ -66,6 +72,12 @@ data class ConversationDetail(val id: Int) : NavKey {
 @Serializable
 data object SomeDialog : NavKey
 
+@Serializable
+data object SomeOtherScreen : NavKey
+
+@Serializable
+data object SomeOtherScreen2 : NavKey
+
 private operator fun <T: Any> SceneStrategy<T>.plus(other: SceneStrategy<T>) = this.then(other)
 
 class Exercise1Activity : ComponentActivity() {
@@ -87,13 +99,17 @@ class Exercise1Activity : ComponentActivity() {
             }
 
             val dialogStrategy = remember { DialogSceneStrategy<Any>() }
+            val activityStrategy = remember { ActivitySceneStrategy<Any>(
+                navBackStack = backStack
+            ) }
+            val context = LocalContext.current
 
             Scaffold { paddingValues ->
                 NavDisplay(
                     backStack = backStack,
                     onBack = { backStack.removeLastOrNull() },
                     modifier = Modifier.padding(paddingValues),
-                    sceneStrategy = dialogStrategy + verticalListDetailSceneStrategy + listDetailStrategy,
+                    sceneStrategy = activityStrategy + dialogStrategy + verticalListDetailSceneStrategy + listDetailStrategy,
                     entryProvider = entryProvider {
                         entry<ConversationList>(
                             metadata = ListDetailSceneStrategy.listPane {
@@ -135,6 +151,13 @@ class Exercise1Activity : ComponentActivity() {
                                 },
                                 confirmButton = {
                                     Button(onClick = {
+                                        backStack.add(SomeOtherScreen2)
+                                    }) {
+                                        Text("Open another activity")
+                                    }
+                                },
+                                dismissButton = {
+                                    Button(onClick = {
                                         backStack.removeIf { it is SomeDialog }
                                     }) {
                                         Text("Close")
@@ -148,6 +171,48 @@ class Exercise1Activity : ComponentActivity() {
                                 }
                             )
                         }
+
+                        // to be used when launcher and input depend on data in the NavKey
+                        entry<SomeOtherScreen> {
+                            val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                                backStack.removeIf { it is SomeOtherScreen }
+                            }
+                            val context = LocalContext.current
+                            LaunchedEffect(launcher) {
+                                launcher.launch(Intent().setClass(context, SomeActivity::class.java))
+                            }
+                        }
+
+                        /*
+                        // created helper function as activityEntry
+                        entry<SomeOtherScreen2>(
+                            metadata = ActivitySceneStrategy.activity(
+                                contract = ActivityResultContracts.StartActivityForResult(),
+                                input = Intent().setClass(context, SomeActivity::class.java)
+                            )
+                        ) {
+                            // no content
+                        }
+                        */
+
+                        /*
+                        // to be used when launcher and input are fixed
+                        activityEntry<SomeOtherScreen2, Intent, ActivityResult>(
+                            contract = ActivityResultContracts.StartActivityForResult(),
+                            input = Intent().setClass(context, SomeActivity::class.java)
+                        )
+                        */
+
+                        // to be used when launcher and input depend on data in the NavKey
+                        activityEntry<SomeOtherScreen2, Intent, ActivityResult>(
+                            contractBuilder = {
+                                ActivityResultContracts.StartActivityForResult()
+                            },
+                            inputBuilder = {
+                                Intent().setClass(context, SomeActivity::class.java)
+                            },
+                            navBackStack = backStack
+                        )
                     }
                 )
             }
