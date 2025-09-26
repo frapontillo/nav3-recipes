@@ -71,13 +71,16 @@ class Exercise1Activity : ComponentActivity() {
             }
 
             val listDetailStrategy = rememberListDetailSceneStrategy<Any>(directive = directive)
+            val titledSinglePaneSceneStrategy = remember {
+                TitledSinglePaneSceneStrategy<Any>()
+            }
 
             Scaffold { paddingValues ->
                 NavDisplay(
                     backStack = backStack,
                     onBack = { backStack.removeLastOrNull() },
                     modifier = Modifier.padding(paddingValues),
-                    sceneStrategy = listDetailStrategy,
+                    sceneStrategy = titledSinglePaneSceneStrategy.then(listDetailStrategy),
                     entryProvider = entryProvider {
                         entry<ConversationList>(
                             metadata = ListDetailSceneStrategy.listPane {
@@ -85,7 +88,7 @@ class Exercise1Activity : ComponentActivity() {
                                     title = "Choose a conversation from the list",
                                     modifier = Modifier.background(Grey90)
                                 )
-                            }
+                            } + TitledSinglePaneScene.titledSinglePane("Conversation list")
                         ) {
                             ConversationListScreen(
                                 onConversationClicked = { conversationDetail ->
@@ -97,6 +100,7 @@ class Exercise1Activity : ComponentActivity() {
                         }
                         entry<ConversationDetail>(
                             metadata = ListDetailSceneStrategy.detailPane()
+                                    + TitledSinglePaneScene.titledSinglePane("Conversation detail")
                         ) { key ->
                             ConversationDetailScreen(key)
                         }
